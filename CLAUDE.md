@@ -11,7 +11,7 @@ and repositions windows into predefined snap positions (halves, thirds, quarters
 ```
 main.go            entry-point, startup/shutdown, executeAction (hotkey dispatch, ½→⅔→⅓ cycling)
 config.go          AppConfig, JSON persistence (atomic save, migration, broken-file recovery)
-actions.go         WindowAction enum + Calculate() — pure geometry, no Win32 calls
+actions.go         WindowAction enum + Calculate() / SnapRect() — pure geometry, no Win32 calls
 snapzones.go       SnapZonesForWork() — maps screen edges/corners to WindowActions
 gesture.go         GestureInterpreter — zone lookup + reversible compound thirds
 drag.go            DragManager — WinEvent hooks, move-vs-resize detection, unsnap-restore
@@ -20,7 +20,7 @@ overlay.go         OverlayRenderer — animated per-pixel-alpha snap preview (ow
 animate.go         WindowAnimator — real window glides/resizes into place frame by frame (own thread)
 window.go          resizeToRect / placeFrame (pixel-exact placement), multi-monitor, window filter
 history.go         WindowHistory — restore rect, last snapped rect, cycle state
-corners.go         square corners on snapped windows (DWMWA_WINDOW_CORNER_PREFERENCE)
+corners.go         square corners + no border on snapped windows (DWMWA_WINDOW_CORNER_PREFERENCE / BORDER_COLOR)
 hotkey.go          configurable hotkeys (register/re-register), main message loop, applyConfig
 conflict.go        hotkey-conflict + elevated-window notifications (tray balloons)
 tray.go            tray icon/menu, notifications, TaskbarCreated re-registration
@@ -47,7 +47,7 @@ WM_HOTKEY (main thread msgLoop, hwnd=0)
   → runAction(action) → executeAction(foregroundHwnd, action)
       frameRect(hwnd)                      [visible frame, not GetWindowRect]
       halfCycles: repeated Left/Right Half → ½, ⅔, ⅓ (WindowHistory.NextCycle)
-      action.Calculate(work, frame, cfg)   [pure geometry]
+      action.SnapRect(work, frame, cfg)    [pure geometry: Calculate + 1px tile overlap]
       resizeToRect(hwnd, target)           [placeFrame + delayed verification]
       windowHistory.RecordSnap(before, got)
 ```
@@ -94,6 +94,13 @@ bounds, window rects and work areas are all physical pixels — **never rescale 
 4. second pass if the result differs (DPI change after a cross-monitor move)
 5. min-size apps: `reanchor` keeps an oversized window hugging the intended edge and inside the work area
 
+**Seamless tiles**: callers place `action.SnapRect(...)`, not `Calculate(...)`. For `IsTiling()`
+actions with `GapSize == 0` it grows every edge *inside* the work area by 1px, so neighbouring
+tiles overlap by 2px. Each Win11 window has a 1px border inside its frame; merely touching tiles
+showed two of them as a grey line. With the overlap plus the border turned off (`corners.go`)
+the seam is invisible whichever window is on top (`TestGUI_TilesMeetWithoutLine`).
+With the border on (option off / Win10) it is still a single line instead of two.
+
 `resizeToRect` additionally schedules a verification 150ms later (per-window generation
 counter, skipped while dragging) for apps that re-apply their own bounds.
 `SetWindowPos` returning ERROR_ACCESS_DENIED = elevated target → one notification per session.
@@ -118,12 +125,16 @@ after the drag threshold. Off the hook: `WM_NCHITTEST` must be `HTCAPTION` (tabs
 alone), a single `SetWindowPlacement` restores it at its normal size with `grabFrame` putting the
 cursor at the same relative spot of the title bar (do NOT `SW_RESTORE` then read the size: the app is
 busy with the click and the window came back at maximised size), then
+re-anchoring under the cursor (`SWP_NOSIZE`) when the app re-applies its own remembered bounds
+on restore (WinForms does), then
 `PostMessage(WM_NCLBUTTONDOWN, HTCAPTION)` starts the system move loop with the button still
 held, so `DragManager` sees a normal drag. The hook callback only makes cheap non-blocking calls.
 
 ### `gesture.go`
 
-Zone lookup via `ActionForCursor`. The bottom edge with `"compoundThirds"` yields the internal
+Zone lookup via `ActionForCursor` on the cursor **clamped into the work area**: the zones live
+inside the work area, but a quick flick ends on the taskbar (or past a side taskbar), which must
+still count as that edge. The bottom edge with `"compoundThirds"` yields the internal
 marker `actionCompoundThirds` (-2), resolved as a span from the **anchor third** (where the
 cursor entered the bottom zone) to the current third — reversible:
 ```
@@ -164,9 +175,10 @@ window in flight.
 ### `corners.go`
 
 Windows 11 squares the corners of windows it snaps. After a placement, `updateCorners` sets
-`DWMWCP_DONOTROUND` when `SquareCorners` is on and the action `IsTiling()` (grid positions;
+`DWMWCP_DONOTROUND` and `DWMWA_BORDER_COLOR = DWMWA_COLOR_NONE` (needed for seamless tiles, see
+`window.go`; with "none" the border pixel is transparent, not filled with content) when `SquareCorners` is on and the action `IsTiling()` (grid positions;
 not Center/Almost Maximize/resize steps). Works cross-process. Only windows SnapFlow squared
-are reset to `DWMWCP_DEFAULT` (on Restore, unsnap-drag, free drop, option off, or quit), so
+are reset to `DWMWCP_DEFAULT` / `DWMWA_COLOR_DEFAULT` (on Restore, unsnap-drag, free drop, option off, or quit), so
 apps that pick their own corner style are never touched. No-op on Windows 10.
 
 ### `history.go`

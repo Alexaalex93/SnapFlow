@@ -229,7 +229,7 @@ func executeAction(hwnd w32.HWND, action WindowAction) {
 		effective = cycle[cycleIdx]
 	}
 
-	target := effective.Calculate(work, cur, appCfg)
+	target := effective.SnapRect(work, cur, appCfg)
 	got, err := placeWindow(hwnd, cur, target)
 	if err != nil {
 		fmt.Printf("warn: action %d: %v\n", action, err)

@@ -96,7 +96,7 @@ func TestGUI_PlacementIsPixelExact(t *testing.T) {
 		executeAction(hwnd, ActionLeftHalf)
 		pump(60 * time.Millisecond)
 		got, _ := frameRect(hwnd)
-		if exp := extendFlushEdges(a.Calculate(work, work, appCfg), work); !rectNear(got, exp, 0) {
+		if exp := extendFlushEdges(a.SnapRect(work, work, appCfg), work); !rectNear(got, exp, 0) {
 			t.Errorf("cycle press %d: frame %+v, want %+v", i+1, got, exp)
 		}
 	}
@@ -296,8 +296,13 @@ func TestGUI_WindowAnimationCrossProcess(t *testing.T) {
 
 func startRedWindow(t *testing.T, title string) (w32.HWND, func()) {
 	t.Helper()
+	return startColorWindow(t, title, "Red")
+}
+
+func startColorWindow(t *testing.T, title, color string) (w32.HWND, func()) {
+	t.Helper()
 	script := `Add-Type -AssemblyName System.Windows.Forms;` +
-		`$f=New-Object Windows.Forms.Form;$f.Text='` + title + `';$f.BackColor='Red';` +
+		`$f=New-Object Windows.Forms.Form;$f.Text='` + title + `';$f.BackColor='` + color + `';` +
 		`$f.StartPosition='Manual';$f.Left=400;$f.Top=300;$f.Width=500;$f.Height=350;$f.TopMost=$true;` +
 		`$t=New-Object Windows.Forms.Timer;$t.Interval=8000;$t.add_Tick({$f.Close()});$t.Start();` +
 		`[Windows.Forms.Application]::Run($f)`
@@ -394,6 +399,7 @@ func TestGUI_DragRestoreMaximized(t *testing.T) {
 	}
 	// Title bar → restores at normal size.
 	down := w32.POINT{X: maxFrame.Left + maxFrame.Width()/3, Y: maxFrame.Top + 10}
+	cursor, _ := w32ex.GetCursorPos()
 	if !d.restoreAndDrag(hwnd, down, false) {
 		t.Fatal("title-bar press was not handled")
 	}
@@ -404,5 +410,50 @@ func TestGUI_DragRestoreMaximized(t *testing.T) {
 	got, _ := frameRect(hwnd)
 	if got.Width() != normal.Width() || got.Height() != normal.Height() {
 		t.Fatalf("restored to %dx%d, want normal size %dx%d", got.Width(), got.Height(), normal.Width(), normal.Height())
+	}
+	// …and under the cursor, even though WinForms re-applies its old bounds.
+	if want := grabFrame(maxFrame, got, down, cursor); got.Left != want.Left || got.Top != want.Top {
+		t.Fatalf("restored at %+v, want it under the cursor at %+v", got, want)
+	}
+}
+
+// Two tiles side by side must meet without the 2px grey line their Windows 11
+// borders used to draw — whichever window is on top.
+func TestGUI_TilesMeetWithoutLine(t *testing.T) {
+	if os.Getenv("SNAPFLOW_GUI_TESTS") != "1" {
+		t.Skip("set SNAPFLOW_GUI_TESTS=1 to run real-window tests")
+	}
+	w32ex.SetProcessDPIAwareBestEffort()
+	appCfg = defaultConfig()
+	liveCfg.Store(appCfg)
+	a, ka := startColorWindow(t, "SnapFlowSeamA", "Red")
+	defer ka()
+	b, kb := startColorWindow(t, "SnapFlowSeamB", "Blue")
+	defer kb()
+	defer roundAllCorners()
+
+	work, _ := monitorWorkArea(w32.POINT{X: 10, Y: 10})
+	if _, err := resizeToRect(a, ActionLeftHalf.SnapRect(work, work, appCfg)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resizeToRect(b, ActionRightHalf.SnapRect(work, work, appCfg)); err != nil {
+		t.Fatal(err)
+	}
+	updateCorners(a, ActionLeftHalf)
+	updateCorners(b, ActionRightHalf)
+	seam := ActionLeftHalf.Calculate(work, work, appCfg).Right
+	y := (work.Top + work.Bottom) / 2
+
+	for _, top := range []w32.HWND{b, a} {
+		w32.SetWindowPos(top, w32.HWND_TOPMOST, 0, 0, 0, 0, w32.SWP_NOMOVE|w32.SWP_NOSIZE)
+		time.Sleep(500 * time.Millisecond)
+		for x := seam - 3; x <= seam+2; x++ {
+			r, g, bl := screenPixel(x, y)
+			red := r > 150 && g < 60 && bl < 60
+			blue := bl > 150 && r < 60 && g < 60
+			if !red && !blue {
+				t.Fatalf("x=%d (seam %d): rgb %d,%d,%d is neither window — a line between tiles", x, seam, r, g, bl)
+			}
+		}
 	}
 }

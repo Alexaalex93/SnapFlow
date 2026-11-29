@@ -8,10 +8,12 @@ import (
 	"github.com/gonutz/w32/v2"
 )
 
-// Square corners for snapped windows.
+// Square corners (and no border) for snapped windows.
 //
 // Windows 11 draws tiled (Snap) windows with square corners and floating ones
-// rounded. SnapFlow mirrors that with DWMWA_WINDOW_CORNER_PREFERENCE.
+// rounded. SnapFlow mirrors that with DWMWA_WINDOW_CORNER_PREFERENCE, and
+// also hides the 1px DWM border (DWMWA_BORDER_COLOR = none) so tiles that
+// overlap by 1px (WindowAction.SnapRect) meet without a visible line.
 // Only windows SnapFlow squared are ever reset to the default style, so apps
 // that chose their own corner style are never touched.
 
@@ -34,6 +36,7 @@ func squareCorners(hwnd w32.HWND) {
 	if !w32ex.SetWindowCornerPreference(hwnd, w32ex.DWMWCP_DONOTROUND) {
 		return // Windows 10, or the window refused
 	}
+	w32ex.SetWindowBorderColor(hwnd, w32ex.DWMWA_COLOR_NONE)
 	squaredMu.Lock()
 	squared[hwnd] = true
 	if len(squared) > 256 {
@@ -54,7 +57,7 @@ func roundCorners(hwnd w32.HWND) {
 	delete(squared, hwnd)
 	squaredMu.Unlock()
 	if was {
-		w32ex.SetWindowCornerPreference(hwnd, w32ex.DWMWCP_DEFAULT)
+		resetCorners(hwnd)
 	}
 }
 
@@ -70,7 +73,12 @@ func roundAllCorners() {
 	squaredMu.Unlock()
 	for _, h := range list {
 		if w32.IsWindow(h) {
-			w32ex.SetWindowCornerPreference(h, w32ex.DWMWCP_DEFAULT)
+			resetCorners(h)
 		}
 	}
+}
+
+func resetCorners(hwnd w32.HWND) {
+	w32ex.SetWindowCornerPreference(hwnd, w32ex.DWMWCP_DEFAULT)
+	w32ex.SetWindowBorderColor(hwnd, w32ex.DWMWA_COLOR_DEFAULT)
 }

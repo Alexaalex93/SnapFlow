@@ -163,7 +163,24 @@ const (
 
 	DWMWCP_DEFAULT    = 0
 	DWMWCP_DONOTROUND = 1
+
+	DWMWA_BORDER_COLOR  = 34         // Windows 11+
+	DWMWA_COLOR_NONE    = 0xFFFFFFFE // no border at all
+	DWMWA_COLOR_DEFAULT = 0xFFFFFFFF // system border
 )
+
+// SetWindowBorderColor sets the colour of the 1px border Windows 11 draws
+// around a top-level window (DWMWA_COLOR_NONE removes it,
+// DWMWA_COLOR_DEFAULT restores the system one). Works on other processes'
+// windows; returns false on Windows 10.
+func SetWindowBorderColor(hwnd w32.HWND, color uint32) bool {
+	if procDwmSetWindowAttribute.Find() != nil {
+		return false
+	}
+	hr, _, _ := procDwmSetWindowAttribute.Call(uintptr(hwnd), DWMWA_BORDER_COLOR,
+		uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
+	return hr == 0
+}
 
 // SetWindowCornerPreference sets the Windows 11 corner style of a top-level
 // window (works on other processes' windows). Returns false on Windows 10,

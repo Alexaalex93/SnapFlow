@@ -124,9 +124,68 @@ func TestMouse_DragMaximizedToLeftHalf(t *testing.T) {
 	pump(600 * time.Millisecond)
 
 	got, _ := frameRect(hwnd)
-	want := extendFlushEdges(ActionLeftHalf.Calculate(work, work, appCfg), work)
+	want := extendFlushEdges(ActionLeftHalf.SnapRect(work, work, appCfg), work)
 	t.Logf("zoomed=%v frame=%s want=%s", w32ex.IsZoomed(hwnd), rectStr(got), rectStr(want))
 	if !rectNear(got, want, 1) {
 		t.Fatalf("maximised window dragged to the left edge should end as Left Half")
+	}
+}
+
+// A quick flick that ends on the taskbar (past the bottom of the work area)
+// must still snap: release over the right third → Last Third.
+func TestMouse_FlickToTaskbarSnaps(t *testing.T) {
+	if os.Getenv("SNAPFLOW_MOUSE_TESTS") != "1" {
+		t.Skip()
+	}
+	runtime.LockOSThread()
+	w32ex.SetProcessDPIAwareBestEffort()
+	appCfg = defaultConfig()
+	appCfg.AnimateWindows = false
+	liveCfg.Store(appCfg)
+
+	hwnd, stop := startRedWindow(t, "SnapFlow flick probe")
+	defer stop()
+	f, _ := frameRect(hwnd)
+	mon := w32.MonitorFromRect(&f, w32.MONITOR_DEFAULTTONEAREST)
+	var mi w32.MONITORINFO
+	if !w32.GetMonitorInfo(mon, &mi) {
+		t.Fatal("no monitor info")
+	}
+	work := mi.RcWork
+	if mi.RcMonitor.Bottom-work.Bottom < 8 {
+		t.Skip("no taskbar below the work area on this monitor")
+	}
+
+	var err error
+	overlay, err = NewOverlayRenderer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { overlay.Close(); overlay = nil }()
+	dragMgr = NewDragManager(NewGestureInterpreter(appCfg), overlay)
+	if err := dragMgr.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { dragMgr.Stop(); dragMgr = nil }()
+	pump(200 * time.Millisecond)
+
+	x0, y0 := f.Left+f.Width()/2, f.Top+12
+	tx, ty := work.Left+work.Width()*5/6, mi.RcMonitor.Bottom-4 // on the taskbar
+	moveAbs(x0, y0)
+	pump(100 * time.Millisecond)
+	sendMouse(0x0002)
+	const steps = 6 // fast
+	for i := 1; i <= steps; i++ {
+		moveAbs(x0+(tx-x0)*int32(i)/steps, y0+(ty-y0)*int32(i)/steps)
+		pump(10 * time.Millisecond)
+	}
+	sendMouse(0x0004) // release right away
+	pump(600 * time.Millisecond)
+
+	got, _ := frameRect(hwnd)
+	want := extendFlushEdges(ActionLastThird.SnapRect(work, work, appCfg), work)
+	t.Logf("frame=%s want=%s", rectStr(got), rectStr(want))
+	if !rectNear(got, want, 0) {
+		t.Fatalf("a flick onto the taskbar should snap to Last Third")
 	}
 }

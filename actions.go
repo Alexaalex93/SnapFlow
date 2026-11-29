@@ -179,6 +179,40 @@ func gridCell(work w32.RECT, col, row, totalCols, totalRows int32) w32.RECT {
 
 // ── Calculate ─────────────────────────────────────────────────────────────────
 
+// SnapRect is the frame a window is actually placed at: Calculate plus, for
+// tiling positions without a gap, a 1px overlap on every edge shared with a
+// neighbouring tile. Windows 11 draws a 1px border inside each window's
+// frame; two tiles that merely touch show both borders as a 2px line. With
+// the overlap each window's border lies over its neighbour's content, and
+// since SnapFlow also turns that border off on tiled windows (corners.go)
+// adjacent windows meet seamlessly whichever one is on top. Edges flush
+// with the work area are handled by extendFlushEdges at placement time.
+func (a WindowAction) SnapRect(work, cur w32.RECT, cfg *AppConfig) w32.RECT {
+	r := a.Calculate(work, cur, cfg)
+	if !a.IsTiling() || cfg.GapSize > 0 {
+		return r
+	}
+	return overlapInnerEdges(r, work)
+}
+
+// overlapInnerEdges grows every edge of r that lies strictly inside work by
+// 1px. Pure geometry.
+func overlapInnerEdges(r, work w32.RECT) w32.RECT {
+	if r.Left > work.Left {
+		r.Left--
+	}
+	if r.Top > work.Top {
+		r.Top--
+	}
+	if r.Right < work.Right {
+		r.Right++
+	}
+	if r.Bottom < work.Bottom {
+		r.Bottom++
+	}
+	return r
+}
+
 // Calculate returns the target RECT for this action on the given work area.
 // cur is the current window rect (used for resize/move actions).
 // cfg provides gap and sizing preferences.

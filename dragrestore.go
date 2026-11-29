@@ -217,6 +217,18 @@ func (d *dragRestorer) restoreAndDrag(hwnd w32.HWND, downPt w32.POINT, interacti
 	if !w32.SetWindowPlacement(hwnd, &wp) {
 		return false
 	}
+	// Some apps (WinForms, for one) re-apply their own remembered bounds when
+	// they are restored, so the window reappears where it used to be instead
+	// of under the cursor — and the drag then pulls it along from afar. Put
+	// it back under the cursor, keeping whatever size the app chose.
+	if f, ok := frameRect(hwnd); ok && f.Width() < maxFrame.Width() {
+		want := grabFrame(maxFrame, f, downPt, cursor)
+		if want.Left != f.Left || want.Top != f.Top {
+			if in, ok := windowInsets(hwnd); ok {
+				setWindowFrame(hwnd, want, in, w32.SWP_NOSIZE)
+			}
+		}
+	}
 
 	if !interactive || w32.GetAsyncKeyState(vkLButton)&0x8000 == 0 {
 		return true // released meanwhile: restored, but nothing to drag

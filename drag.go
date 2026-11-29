@@ -237,7 +237,7 @@ func (d *DragManager) previewRect(hwnd w32.HWND, action WindowAction, work w32.R
 			cur = f
 		}
 	}
-	return action.Calculate(work, cur, appCfg)
+	return action.SnapRect(work, cur, appCfg)
 }
 
 func (d *DragManager) onMoveEnd(hwnd w32.HWND) {
@@ -287,7 +287,7 @@ func (d *DragManager) onMoveEnd(hwnd w32.HWND) {
 	if action.UsesCurrentRect() {
 		cur = frameNow
 	}
-	target := action.Calculate(work, cur, appCfg)
+	target := action.SnapRect(work, cur, appCfg)
 	got, err := placeWindow(hwnd, frameNow, target)
 	if err == nil && got.Width() > 0 {
 		updateCorners(hwnd, action)

@@ -27,13 +27,13 @@ Download `SnapFlow-x.x.x-Setup.exe` and run it. The installer:
 
 | | |
 |---|---|
-| 🖱 **Drag-to-snap** | Drag any window to an edge or corner — an animated preview in your Windows accent colour glides between zones and shows exactly where it will land |
+| 🖱 **Drag-to-snap** | Drag any window to an edge or corner — an animated preview in your Windows accent colour glides between zones and shows exactly where it will land. Overshooting onto the taskbar still counts as the edge |
 | 🎯 **Compound thirds** | Drag along the bottom edge to sweep across thirds — release over 1, 2 or 3 to snap to that fraction (sweep back to shrink) |
 | ↩️ **Restore on unsnap** | Drag a snapped window away and it gets its original size back |
 | ⌨️ **Keyboard shortcuts** | Rectangle's layout (Ctrl+Alt based), fully customisable; press Left/Right Half again to cycle ½ → ⅔ → ⅓ |
 | 🎞 **Smooth motion** | Windows glide and grow into place, their content adapting as they resize — no jump at the end |
 | ⤵️ **Drag maximised windows** | Grab a maximised window's title bar and drag — it restores under the cursor, even with Windows Snap turned off |
-| ◻️ **Square corners** | Snapped windows get square corners like Windows 11's own Snap; they round again when you drag them free |
+| ◻️ **Square corners** | Snapped windows get square corners like Windows 11's own Snap, and side-by-side windows meet with no line between them; they round again when you drag them free |
 | 📐 **Pixel-exact** | Edge-to-edge placement on any DPI / multi-monitor setup, including maximised and minimum-size windows |
 | 🖥 **Multi-monitor** | Move windows between displays with Ctrl+Alt+Win+Arrow (halves stay halves, maximised stays maximised) |
 | ⚙️ **Settings UI** | Visual settings window with live zone previews — English and Spanish |
@@ -123,7 +123,7 @@ Every snap position — halves, quarters, thirds, fourths, sixths, eighths, nint
 - **Snap windows by dragging** — toggle drag-to-snap on/off (also in the tray menu)
 - **Restore window size when unsnapped** — dragging a snapped window out restores its size
 - **Animate window movement** — windows glide into place (follows Windows' *Animation effects* setting)
-- **Square corners on snapped windows** — Windows 11 style (on by default)
+- **Square corners and no border on snapped windows** — Windows 11 style, with no line between side-by-side windows (on by default)
 - **Zone grid** — 3×3 visual grid; each zone has a live diagram and a dropdown with every action (or *None*)
 
 ### General tab

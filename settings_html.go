@@ -197,7 +197,7 @@ body{font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;
       <label><input type="checkbox" id="restoreSize"> <span data-i18n="cbRestore">Restore window size when unsnapped</span></label>
       <label><input type="checkbox" id="animateFootprint"> <span data-i18n="cbAnimate">Animate footprint</span></label>
       <label><input type="checkbox" id="animateWindows"> <span data-i18n="cbAnimWin">Animate window movement</span></label>
-      <label><input type="checkbox" id="squareCorners"> <span data-i18n="cbSquare">Square corners on snapped windows</span></label>
+      <label><input type="checkbox" id="squareCorners"> <span data-i18n="cbSquare">Square corners and no border on snapped windows</span></label>
     </div>
     <div class="thirds-info" id="thirdsInfo">
       <div class="thirds-info-title" data-i18n="thirdsTitle">Bottom edge — Compound Thirds</div>
@@ -302,7 +302,7 @@ const LANGS = {
     winSnapTitle:'Windows Snap (AeroSnap)',
     winSnapSub:'Disable to prevent Windows from intercepting drag-to-edge gestures',
     winSnapEnabled:'Enabled',
-    cbSnap:'Snap windows by dragging',cbRestore:'Restore window size when unsnapped',cbAnimate:'Animate footprint',cbSquare:'Square corners on snapped windows',cbAnimWin:'Animate window movement',
+    cbSnap:'Snap windows by dragging',cbRestore:'Restore window size when unsnapped',cbAnimate:'Animate footprint',cbSquare:'Square corners and no border on snapped windows',cbAnimWin:'Animate window movement',
     zTL:'Top-Left',zT:'Top',zTR:'Top-Right',zL:'Left',zR:'Right',zBL:'Bot-Left',zB:'Bottom',zBR:'Bot-Right',
     thirdsTitle:'Bottom edge — Compound Thirds',
     thirdsP:'Drag a window to the bottom edge and release:',
@@ -331,7 +331,7 @@ const LANGS = {
     winSnapTitle:'Windows Snap (AeroSnap)',
     winSnapSub:'Desactivar para evitar que Windows intercepte gestos de arrastre al borde',
     winSnapEnabled:'Activado',
-    cbSnap:'Ajustar ventanas arrastrando',cbRestore:'Restaurar tamaño al desanclar',cbAnimate:'Animar huella',cbSquare:'Esquinas cuadradas en ventanas ajustadas',cbAnimWin:'Animar el movimiento de las ventanas',
+    cbSnap:'Ajustar ventanas arrastrando',cbRestore:'Restaurar tamaño al desanclar',cbAnimate:'Animar huella',cbSquare:'Esquinas cuadradas y sin borde en ventanas ajustadas',cbAnimWin:'Animar el movimiento de las ventanas',
     zTL:'Sup-Izq',zT:'Arriba',zTR:'Sup-Der',zL:'Izquierda',zR:'Derecha',zBL:'Inf-Izq',zB:'Abajo',zBR:'Inf-Der',
     thirdsTitle:'Borde inferior — Tercios compuestos',
     thirdsP:'Arrastra una ventana al borde inferior y suéltala:',

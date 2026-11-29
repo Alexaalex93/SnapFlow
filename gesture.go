@@ -89,10 +89,14 @@ func (g *GestureInterpreter) Update(cursor w32.POINT, work w32.RECT) WindowActio
 		g.state.bottom.active = false
 	}
 
-	action := ActionForCursor(cursor, g.state.zones)
+	// The zones live inside the work area, but the cursor can travel past it
+	// into the taskbar (or past a fast flick's target). Anything beyond the
+	// work area on the same monitor counts as its nearest edge — otherwise a
+	// quick drag that ends on the taskbar dropped the window without snapping.
+	action := ActionForCursor(clampToRect(cursor, work), g.state.zones)
 
 	if action == actionCompoundThirds {
-		cur := thirdIndex(work, cursor.X)
+		cur := thirdIndex(work, cursor.X) // thirdIndex clamps X itself
 		if !g.state.bottom.active {
 			g.state.bottom = bottomZoneState{active: true, anchor: cur}
 		}
@@ -153,4 +157,23 @@ func thirdsSpanAction(a, b int) WindowAction {
 // it returns the action for a sweep between x positions xa and xb.
 func bottomThirdsAction(work w32.RECT, xa, xb int32) WindowAction {
 	return thirdsSpanAction(thirdIndex(work, xa), thirdIndex(work, xb))
+}
+
+// clampToRect moves p to the nearest point inside r (r.Right/r.Bottom are
+// exclusive).
+func clampToRect(p w32.POINT, r w32.RECT) w32.POINT {
+	if r.Right <= r.Left || r.Bottom <= r.Top {
+		return p
+	}
+	if p.X < r.Left {
+		p.X = r.Left
+	} else if p.X >= r.Right {
+		p.X = r.Right - 1
+	}
+	if p.Y < r.Top {
+		p.Y = r.Top
+	} else if p.Y >= r.Bottom {
+		p.Y = r.Bottom - 1
+	}
+	return p
 }

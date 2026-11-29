@@ -128,3 +128,24 @@ func TestSnapZones_AllActionsSnappable(t *testing.T) {
 		}
 	}
 }
+
+// A fast flick that ends on the taskbar (below the work area) must still
+// count as the bottom edge — it used to drop the window without snapping.
+func TestGesture_CursorPastWorkAreaCountsAsEdge(t *testing.T) {
+	work := w32.RECT{Left: 0, Top: 0, Right: 1920, Bottom: 1032} // taskbar below
+	g := NewGestureInterpreter(defaultConfig())
+	g.Begin(1, work)
+	if got := g.Update(w32.POINT{X: 1600, Y: 1070}, work); got != ActionLastThird {
+		t.Fatalf("cursor on the taskbar: got %d, want LastThird", got)
+	}
+	g.Begin(1, work)
+	if got := g.Update(w32.POINT{X: 1919, Y: 1079}, work); got != ActionBottomRight {
+		t.Fatalf("taskbar corner: got %d, want BottomRight", got)
+	}
+	// Left-side taskbar: x before the work area is the left edge.
+	work = w32.RECT{Left: 48, Top: 0, Right: 1920, Bottom: 1080}
+	g.Begin(1, work)
+	if got := g.Update(w32.POINT{X: 10, Y: 540}, work); got != ActionLeftHalf {
+		t.Fatalf("left taskbar: got %d, want LeftHalf", got)
+	}
+}

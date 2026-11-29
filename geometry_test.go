@@ -133,3 +133,28 @@ func TestGrabFrame_KeepsCursorInTitleBar(t *testing.T) {
 		t.Fatalf("cursor should stay at the same title-bar height, offset=%d", cursor.Y-got.Top)
 	}
 }
+
+// Tiles overlap their neighbours by 1px on shared edges (so the Windows 11
+// borders don't add up to a visible line); edges on the work-area boundary
+// and non-tiling positions are left alone, and a gap disables it.
+func TestSnapRect_OverlapsInnerEdges(t *testing.T) {
+	work := w32.RECT{Left: 0, Top: 0, Right: 1920, Bottom: 1040}
+	cfg := defaultConfig()
+	if got, want := ActionLeftHalf.SnapRect(work, work, cfg), (w32.RECT{Left: 0, Top: 0, Right: 961, Bottom: 1040}); got != want {
+		t.Fatalf("left half: got %+v want %+v", got, want)
+	}
+	if got, want := ActionRightHalf.SnapRect(work, work, cfg), (w32.RECT{Left: 959, Top: 0, Right: 1920, Bottom: 1040}); got != want {
+		t.Fatalf("right half: got %+v want %+v", got, want)
+	}
+	if got, want := ActionBottomRight.SnapRect(work, work, cfg), (w32.RECT{Left: 959, Top: 519, Right: 1920, Bottom: 1040}); got != want {
+		t.Fatalf("bottom right: got %+v want %+v", got, want)
+	}
+	cur := w32.RECT{Left: 100, Top: 100, Right: 900, Bottom: 700}
+	if got, want := ActionCenter.SnapRect(work, cur, cfg), ActionCenter.Calculate(work, cur, cfg); got != want {
+		t.Fatalf("center must not change: got %+v want %+v", got, want)
+	}
+	cfg.GapSize = 10
+	if got, want := ActionLeftHalf.SnapRect(work, work, cfg), ActionLeftHalf.Calculate(work, work, cfg); got != want {
+		t.Fatalf("with a gap: got %+v want %+v", got, want)
+	}
+}
